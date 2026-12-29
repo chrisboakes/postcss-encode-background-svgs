@@ -74,3 +74,32 @@ test('svg to not be encoded because of incorrect type declaration', () => {
         encodeSVG(svgValue);
     }).toThrow();
 });
+
+test('svg preserves unencoded fragment identifier after closing tag', () => {
+    const svgValue = {
+        value: 'url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'><filter id=\'a\'></filter></svg>#a")',
+        error: () => { throw new Error(); }
+    };
+    expect(encodeSVG(svgValue)).toBe(
+        'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\'%3E%3C/filter%3E%3C/svg%3E#a")'
+    );
+});
+
+test('already encoded svg preserves fragment identifier after closing tag', () => {
+    const input = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\' x=\'0\' y=\'0\' width=\'1\' height=\'1\'%3E%3CfeGaussianBlur stdDeviation=\'4\' result=\'b\'/%3E%3CfeMorphology operator=\'dilate\' radius=\'4\'/%3E %3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode in=\'b\'/%3E%3C/feMerge%3E%3C/filter%3E%3C/svg%3E#a")';
+    const svgValue = {
+        value: input,
+        error: () => { throw new Error(); }
+    };
+    expect(encodeSVG(svgValue)).toBe(input);
+});
+
+test('svg preserves fragment containing parentheses and trailing shorthand rules', () => {
+    const svgValue = {
+        value: 'url(\'data:image/svg+xml, <svg xmlns="http://www.w3.org/2000/svg"></svg>#svgView(viewBox(0,0,10,10))\') no-repeat center',
+        error: () => { throw new Error(); }
+    };
+    expect(encodeSVG(svgValue)).toBe(
+        'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3C/svg%3E#svgView(viewBox(0,0,10,10))") no-repeat center'
+    );
+});
