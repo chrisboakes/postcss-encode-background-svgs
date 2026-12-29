@@ -26,8 +26,9 @@ export function encodeSVG(decl: EncodableDecl): string {
     if (!matchSVG.svgAlreadyEncoded) {
         encodedURL = encodeOptimizedSVGDataUri(matchSVG.svg);
     }
-    // Place the encoded URL back into the value structure
-    return `url("data:image/svg+xml,${encodedURL}")${matchSVG.shorthandRules}`;
+    // Place the encoded URL back into the value structure, keeping any URL fragment unencoded
+    const fragment = matchSVG.fragment ?? '';
+    return `url("data:image/svg+xml,${encodedURL}${fragment}")${matchSVG.shorthandRules}`;
 }
 
 /**

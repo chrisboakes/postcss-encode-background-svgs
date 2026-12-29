@@ -140,3 +140,43 @@ test('svg be null if no data definition', () => {
     const svgValue = 'url(\'<svg xmlns="http://www.w3.org/2000/svg"></svg>\')';
     expect(getSVGElement(svgValue)).toBeNull();
 });
+
+test('svg to be detected with fragment identifier after closing tag', () => {
+    const svgValue = 'url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'><filter id=\'a\'></filter></svg>#a")';
+    expect(getSVGElement(svgValue)).toEqual({
+        svg: '<svg xmlns=\'http://www.w3.org/2000/svg\'><filter id=\'a\'></filter></svg>',
+        shorthandRules: '',
+        svgAlreadyEncoded: false,
+        fragment: '#a'
+    });
+});
+
+test('svg to be detected with already encoded svg and fragment identifier', () => {
+    const svgValue = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\' x=\'0\' y=\'0\' width=\'1\' height=\'1\'%3E%3CfeGaussianBlur stdDeviation=\'4\' result=\'b\'/%3E%3CfeMorphology operator=\'dilate\' radius=\'4\'/%3E %3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode in=\'b\'/%3E%3C/feMerge%3E%3C/filter%3E%3C/svg%3E#a")';
+    expect(getSVGElement(svgValue)).toEqual({
+        svg: '%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\' x=\'0\' y=\'0\' width=\'1\' height=\'1\'%3E%3CfeGaussianBlur stdDeviation=\'4\' result=\'b\'/%3E%3CfeMorphology operator=\'dilate\' radius=\'4\'/%3E %3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode in=\'b\'/%3E%3C/feMerge%3E%3C/filter%3E%3C/svg%3E',
+        shorthandRules: '',
+        svgAlreadyEncoded: true,
+        fragment: '#a'
+    });
+});
+
+test('svg to be detected with fragment containing parentheses and shorthand rules', () => {
+    const svgValue = 'url(\'data:image/svg+xml, <svg xmlns="http://www.w3.org/2000/svg"></svg>#svgView(viewBox(0,0,10,10))\') no-repeat center';
+    expect(getSVGElement(svgValue)).toEqual({
+        svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        shorthandRules: ' no-repeat center',
+        svgAlreadyEncoded: false,
+        fragment: '#svgView(viewBox(0,0,10,10))'
+    });
+});
+
+test('svg to be null on mismatched outer quotes', () => {
+    const svgValue = 'url(\'data:image/svg+xml, <svg xmlns="http://www.w3.org/2000/svg"></svg>")';
+    expect(getSVGElement(svgValue)).toBeNull();
+});
+
+test('svg to be null with non-fragment trailing characters after closing tag', () => {
+    const svgValue = 'url(\'data:image/svg+xml, <svg xmlns="http://www.w3.org/2000/svg"></svg>invalid\')';
+    expect(getSVGElement(svgValue)).toBeNull();
+});

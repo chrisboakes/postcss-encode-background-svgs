@@ -50,3 +50,25 @@ test('rejects with a css syntax error on malformed svg', async () => {
         postcss([plugin()]).process(input, { from: undefined }).then((result) => result.css)
     ).rejects.toThrow('Background SVG syntax error');
 });
+
+test('preserves fragment identifier for unencoded filter svg and stays idempotent', async () => {
+    const input = 'a { filter: url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\'><filter id=\'a\'></filter></svg>#a"); }';
+    const expected = 'a { filter: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\'%3E%3C/filter%3E%3C/svg%3E#a"); }';
+    const first = await run(input);
+    expect(first).toBe(expected);
+    expect(await run(first)).toBe(first);
+});
+
+test('preserves fragment identifier for already encoded filter svg', async () => {
+    const input = 'a { filter: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\' x=\'0\' y=\'0\' width=\'1\' height=\'1\'%3E%3CfeGaussianBlur stdDeviation=\'4\' result=\'b\'/%3E%3CfeMorphology operator=\'dilate\' radius=\'4\'/%3E %3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode in=\'b\'/%3E%3C/feMerge%3E%3C/filter%3E%3C/svg%3E#a"); }';
+    const first = await run(input);
+    expect(first).toBe(input);
+    expect(await run(first)).toBe(input);
+});
+
+test('rejects non-fragment trailing characters after closing svg tag', async () => {
+    const input = 'a { background-image: url(\'data:image/svg+xml, <svg xmlns="http://www.w3.org/2000/svg"></svg>trailing\'); }';
+    await expect(
+        postcss([plugin()]).process(input, { from: undefined }).then((result) => result.css)
+    ).rejects.toThrow('Background SVG syntax error');
+});
